@@ -4,12 +4,10 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "attendance_records")
-class AttendanceRecordDbModel
-    (
+data class AttendanceRecordDbModel(
     @PrimaryKey(autoGenerate = true)
     val id: Int,
     val timeIn: String,
     val timeOut: String,
-    val date : String
-            ) {
-}
+    val date: String
+)

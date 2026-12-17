@@ -1,109 +1,114 @@
 package com.alexp.sheduler.presentation
 
-import android.icu.util.Calendar
-import android.util.Log
+import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alexp.sheduler.R
+import com.alexp.sheduler.data.AttendanceCsv
+import com.alexp.sheduler.data.AttendanceFiles
 import com.alexp.sheduler.domain.DeleteRecordUseCase
-import com.alexp.sheduler.domain.EditRecordUseCase
-import com.alexp.sheduler.domain.GetRecordUseCase
 import com.alexp.sheduler.domain.GetRecordsByMonthUseCase
-import com.alexp.sheduler.domain.GetRecordsUseCase
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
+import java.time.YearMonth
 import javax.inject.Inject
 
-class MainViewModel  @Inject constructor(
+data class MonthRecords(val month: YearMonth, val records: List<AttendanceRecord>) {
+    val workdayCount = records.distinctBy { it.date }.size
+}
+
+sealed interface TransferState {
+    data object Idle : TransferState
+    data object Working : TransferState
+    class Preview(val records: List<AttendanceRecord>) : TransferState {
+        val firstDate = records.minOf { it.date }
+        val lastDate = records.maxOf { it.date }
+    }
+    class Message(
+        @StringRes val text: Int,
+        vararg val args: Any,
+        val targetMonth: YearMonth? = null
+    ) : TransferState
+}
+
+class MainViewModel @Inject constructor(
     private val getRecordsByMonthUseCase: GetRecordsByMonthUseCase,
     private val deleteRecordUseCase: DeleteRecordUseCase,
-    private val editRecordUseCase: EditRecordUseCase
-) :ViewModel(){
+    private val files: AttendanceFiles
+) : ViewModel() {
+    private val selectedMonth = MutableStateFlow(YearMonth.now())
+    private val _monthRecords = MutableStateFlow<MonthRecords?>(null)
+    val monthRecords = _monthRecords.asStateFlow()
 
-    private val _recordList = MutableStateFlow<List<AttendanceRecord>>(emptyList())
-    val recordList : StateFlow<List<AttendanceRecord>> = _recordList
-
-//    private val _calendar = MutableStateFlow(Calendar.getInstance())
-    private val calendar = Calendar.getInstance()
-
-
-    private val _currentMonth = MutableStateFlow("")
-    val currentMonth: StateFlow<String> = _currentMonth
-
-    private val _currentYear = MutableStateFlow("")
-    val currentYear: StateFlow<String> = _currentYear
-
-    private val dateFormat = SimpleDateFormat("MMMM yyyy", Locale("ru", "RU"))
-
-    private var loadJob: Job? = null
+    private val _transfer = MutableStateFlow<TransferState>(TransferState.Idle)
+    val transfer = _transfer.asStateFlow()
 
     init {
-        updateMonthYear()
-    }
-    fun deleteAttendanceRecord (attendanceRecord: AttendanceRecord)
-    {
         viewModelScope.launch {
-
-            deleteRecordUseCase.deleteAttendanceRecord(attendanceRecord)
-        }
-    }
-    fun changeMonth(delta: Int)
-    {
-        calendar.add(Calendar.MONTH, delta)
-        updateMonthYear()
-
-    }
-
-    private fun updateMonthYear() {
-        val monthNames = arrayOf(
-            "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-            "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-        )
-        val currentMonthIndex = calendar.get(Calendar.MONTH)
-        val month = monthNames[currentMonthIndex]
-        val year = calendar.get(Calendar.YEAR).toString()
-
-        _currentMonth.value = month
-        _currentYear.value = year
-        loadRecords((currentMonthIndex + 1).toString().padStart(2, '0'), year)
-    }
-
-    private fun loadRecords(month: String, year: String)
-    {
-
-        loadJob?.cancel() // Отменяем предыдущий запрос, если он еще выполняется
-        loadJob = viewModelScope.launch {
-            getRecordsByMonthUseCase.getAttendanceRecordListByMonth(month, year)
-                .collect { recordList ->
-                    _recordList.value = recordList
+            selectedMonth.collectLatest { month ->
+                getRecordsByMonthUseCase.getAttendanceRecordListByMonth(
+                    month.monthValue.toString().padStart(2, '0'),
+                    month.year.toString().padStart(4, '0')
+                ).collect { records ->
+                    _monthRecords.value = MonthRecords(month, records)
                 }
+            }
         }
     }
 
-    private fun getMonthNumber(month: String): String {
-        val monthMap = mapOf(
-            "Январь" to "01",
-            "Февраль" to "02",
-            "Март" to "03",
-            "Апрель" to "04",
-            "Май" to "05",
-            "Июнь" to "06",
-            "Июль" to "07",
-            "Август" to "08",
-            "Сентябрь" to "09",
-            "Октябрь" to "10",
-            "Ноябрь" to "11",
-            "Декабрь" to "12"
-        )
-        return monthMap[month] ?: "01"
+    fun selectMonth(month: YearMonth) {
+        if (month.year in 1..9999) selectedMonth.value = month
     }
-    override fun onCleared() {
-        super.onCleared()
-        viewModelScope.cancel()
+
+    fun changeMonth(delta: Long) = selectMonth(selectedMonth.value.plusMonths(delta))
+
+    fun deleteAttendanceRecord(record: AttendanceRecord) {
+        viewModelScope.launch { deleteRecordUseCase.deleteAttendanceRecord(record) }
+    }
+
+    fun export(uri: Uri) = transferFile(R.string.export_error) {
+        TransferState.Message(R.string.export_success, files.export(uri))
+    }
+
+    fun previewImport(uri: Uri) = transferFile(R.string.import_error) {
+        val records = files.read(uri)
+        if (records.isEmpty()) TransferState.Message(R.string.csv_empty)
+        else TransferState.Preview(records)
+    }
+
+    fun confirmImport() {
+        val preview = _transfer.value as? TransferState.Preview ?: return
+        transferFile(R.string.import_error) {
+            val added = files.merge(preview.records)
+            TransferState.Message(
+                R.string.import_success, added, preview.records.size - added,
+                targetMonth = YearMonth.from(preview.lastDate)
+            )
+        }
+    }
+
+    fun dismissTransfer() {
+        if (_transfer.value != TransferState.Working) _transfer.value = TransferState.Idle
+    }
+
+    private fun transferFile(@StringRes error: Int, operation: suspend () -> TransferState) {
+        if (_transfer.value == TransferState.Working) return
+        _transfer.value = TransferState.Working
+        viewModelScope.launch {
+            _transfer.value = try {
+                operation()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AttendanceCsv.InvalidRow) {
+                if (e.line == 1) TransferState.Message(R.string.csv_header_error)
+                else TransferState.Message(R.string.csv_row_error, e.line)
+            } catch (_: Exception) {
+                TransferState.Message(error)
+            }
+        }
     }
 }

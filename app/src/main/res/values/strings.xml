@@ -1,57 +1,49 @@
 <resources>
     <string name="app_name">Sheduler</string>
-    <string name="addnew">addNew</string>
-<!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-    <string name="date_chose">Выберите дату</string>
-    <string name="set_time_in">Время прихода</string>
-    <string name="hint_time_in">Введите время прихода</string>
-    <string name="set_time_out">Время ухода</string>
-    <string name="hint_time_out">Введите время ухода</string>
-    <string name="date">Дата</string>
-    <string name="save">Сохранить</string>
-    <!-- Strings used for fragments for navigation -->
-    <string name="first_fragment_label">First Fragment</string>
-    <string name="second_fragment_label">Second Fragment</string>
-    <string name="next">Next</string>
-    <string name="previous">Previous</string>
-
-    <string name="lorem_ipsum">
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem. Mauris
-        volutpat, dolor id interdum ullamcorper, risus dolor egestas lectus, sit amet mattis purus
-        dui nec risus. Maecenas non sodales nisi, vel dictum dolor. Class aptent taciti sociosqu ad
-        litora torquent per conubia nostra, per inceptos himenaeos. Suspendisse blandit eleifend
-        diam, vel rutrum tellus vulputate quis. Aliquam eget libero aliquet, imperdiet nisl a,
-        ornare ex. Sed rhoncus est ut libero porta lobortis. Fusce in dictum tellus.\n\n
-        Suspendisse interdum ornare ante. Aliquam nec cursus lorem. Morbi id magna felis. Vivamus
-        egestas, est a condimentum egestas, turpis nisl iaculis ipsum, in dictum tellus dolor sed
-        neque. Morbi tellus erat, dapibus ut sem a, iaculis tincidunt dui. Interdum et malesuada
-        fames ac ante ipsum primis in faucibus. Curabitur et eros porttitor, ultricies urna vitae,
-        molestie nibh. Phasellus at commodo eros, non aliquet metus. Sed maximus nisl nec dolor
-        bibendum, vel congue leo egestas.\n\n
-        Sed interdum tortor nibh, in sagittis risus mollis quis. Curabitur mi odio, condimentum sit
-        amet auctor at, mollis non turpis. Nullam pretium libero vestibulum, finibus orci vel,
-        molestie quam. Fusce blandit tincidunt nulla, quis sollicitudin libero facilisis et. Integer
-        interdum nunc ligula, et fermentum metus hendrerit id. Vestibulum lectus felis, dictum at
-        lacinia sit amet, tristique id quam. Cras eu consequat dui. Suspendisse sodales nunc ligula,
-        in lobortis sem porta sed. Integer id ultrices magna, in luctus elit. Sed a pellentesque
-        est.\n\n
-        Aenean nunc velit, lacinia sed dolor sed, ultrices viverra nulla. Etiam a venenatis nibh.
-        Morbi laoreet, tortor sed facilisis varius, nibh orci rhoncus nulla, id elementum leo dui
-        non lorem. Nam mollis ipsum quis auctor varius. Quisque elementum eu libero sed commodo. In
-        eros nisl, imperdiet vel imperdiet et, scelerisque a mauris. Pellentesque varius ex nunc,
-        quis imperdiet eros placerat ac. Duis finibus orci et est auctor tincidunt. Sed non viverra
-        ipsum. Nunc quis augue egestas, cursus lorem at, molestie sem. Morbi a consectetur ipsum, a
-        placerat diam. Etiam vulputate dignissim convallis. Integer faucibus mauris sit amet finibus
-        convallis.\n\n
-        Phasellus in aliquet mi. Pellentesque habitant morbi tristique senectus et netus et
-        malesuada fames ac turpis egestas. In volutpat arcu ut felis sagittis, in finibus massa
-        gravida. Pellentesque id tellus orci. Integer dictum, lorem sed efficitur ullamcorper,
-        libero justo consectetur ipsum, in mollis nisl ex sed nisl. Donec maximus ullamcorper
-        sodales. Praesent bibendum rhoncus tellus nec feugiat. In a ornare nulla. Donec rhoncus
-        libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
-        vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
-    </string>
+    <string name="transfer_app_name">Sheduler 2</string>
+    <string name="time_tracking">Учёт времени</string>
+    <string name="today">Сегодня</string>
     <string name="previous_month">Предыдущий месяц</string>
     <string name="next_month">Следующий месяц</string>
+    <string name="month_total">Всего за месяц — %1$s</string>
+    <string name="workday_count">Рабочих дней — %1$d</string>
+    <string name="duration">%1$d ч %2$02d мин</string>
+    <string name="time_range">%1$s – %2$s</string>
+    <string name="time_range_overnight">%1$s – %2$s (+1)</string>
+    <string name="records">Записи</string>
+    <string name="empty_title">Записей пока нет</string>
+    <string name="empty_hint">Добавьте запись за этот месяц\nили импортируйте данные из CSV.</string>
+    <string name="add_record">Добавить запись</string>
+    <string name="new_record">Новая запись</string>
+    <string name="edit_record">Изменить запись</string>
+    <string name="delete_record">Удалить запись за %1$s?</string>
+    <string name="delete">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="back">Назад</string>
+    <string name="date">Дата</string>
+    <string name="time_in">Начало</string>
+    <string name="time_out">Окончание</string>
+    <string name="duration_label">Длительность</string>
+    <string name="overnight">Окончание на следующий день</string>
+    <string name="save">Сохранить</string>
+    <string name="saved">Запись сохранена</string>
+    <string name="export_csv">Экспорт</string>
+    <string name="import_csv">Импорт</string>
+    <string name="export_description">Экспорт всех записей в CSV</string>
+    <string name="import_description">Импорт записей из CSV</string>
+    <string name="import_title">Импортировать записи?</string>
+    <string name="import_preview">Записей в файле — %1$d.\nПериод — %2$s.\n\nДобавим только недостающие интервалы. Текущие записи сохранятся.</string>
+    <string name="import_confirm">Импортировать</string>
+    <string name="show_month">Показать</string>
+    <string name="date_range">%1$s – %2$s</string>
+    <string name="import_success">Добавлено записей — %1$d. Уже есть — %2$d.</string>
+    <string name="export_success">CSV сохранён. Записей — %1$d.</string>
+    <string name="csv_empty">В CSV нет записей.</string>
+    <string name="csv_header_error">Ожидается CSV с заголовком date,timeIn,timeOut</string>
+    <string name="csv_row_error">Ошибка в строке %1$d. Пример записи — 2026-03-15,09:00,18:30</string>
+    <string name="import_error">Не удалось импортировать CSV. Записи не изменены.</string>
+    <string name="export_error">Не удалось сохранить CSV. Проверьте доступ к папке.</string>
+    <string name="no_picker">На устройстве нет приложения для выбора файлов.</string>
+    <string name="first_fragment_label">First Fragment</string>
+    <string name="second_fragment_label">Second Fragment</string>
 </resources>

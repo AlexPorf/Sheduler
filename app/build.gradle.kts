@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.ksp)
-    id ("kotlin-kapt")
 }
 
 android {
@@ -12,6 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.alexp.sheduler"
+        manifestPlaceholders["launcherLabel"] = "@string/app_name"
         minSdk = 26
         targetSdk = 33
         versionCode = 1
@@ -21,6 +21,12 @@ android {
     }
 
     buildTypes {
+        // Use a separate package so the old app and its database stay on the phone.
+        create("transfer") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".transfer"
+            manifestPlaceholders["launcherLabel"] = "@string/transfer_app_name"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -33,9 +39,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
-    buildFeatures{
+    buildFeatures {
         viewBinding = true
-        dataBinding = true
     }
 
     kotlinOptions {
@@ -46,7 +51,7 @@ android {
 
 dependencies {
 
-    implementation (libs.androidx.appcompat.v140)
+    implementation(libs.androidx.appcompat)
     implementation (libs.androidx.core.ktx)
     implementation (libs.androidx.constraintlayout.v212)
     implementation (libs.androidx.recyclerview)
@@ -57,7 +62,7 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
 
-    implementation (libs.material.v150)
+    implementation(libs.material)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.legacy.support.v4)
@@ -90,7 +95,6 @@ dependencies {
     testImplementation (libs.junit)
     androidTestImplementation (libs.androidx.junit)
     androidTestImplementation (libs.androidx.espresso.core)
-    ksp("androidx.room:room-compiler:2.6.1")
 
 
 }

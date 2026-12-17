@@ -1,55 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-    <data>
-        <variable
-            name="attendanceRecord"
-            type="com.alexp.sheduler.presentation.AttendanceRecord" />
-    </data>
-
-<LinearLayout
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:padding="16dp"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:background="@drawable/item_background"
-    android:elevation="4dp">
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="13dp">
 
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/badge_background"
+        android:gravity="center"
+        android:minWidth="50dp"
+        android:minHeight="52dp"
+        android:orientation="vertical"
+        android:padding="4dp">
 
+        <TextView
+            android:id="@+id/day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:textColor="@color/accent"
+            android:textSize="20sp"
+            tools:text="15" />
 
-    <TextView
-        android:id="@+id/textDate"
+        <TextView
+            android:id="@+id/month"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textColor="@color/accent"
+            android:textSize="12sp"
+            tools:text="дек" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="9dp"
         android:layout_weight="1"
-        android:text="@{attendanceRecord.date}"
-        android:textSize="16sp"
-        android:textColor="#333333"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/weekday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/ink"
+            android:maxLines="1"
+            android:ellipsize="end"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="12sp"
+            app:autoSizeMaxTextSize="16sp"
+            app:autoSizeStepGranularity="1sp"
+            tools:text="Вторник" />
+
+        <TextView
+            android:id="@+id/interval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textAppearance="@style/SmallLabel"
+            tools:text="09:00 – 17:30" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/time_background"
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="6dp"
         android:fontFamily="sans-serif-medium"
-        android:layout_margin="7sp"
-        />
+        android:textColor="@color/time_text"
+        android:textSize="13sp"
+        tools:text="8 ч 30 мин" />
 
-    <TextView
-        android:id="@+id/textTimeIn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@{attendanceRecord.timeIn}"
-        android:textSize="16sp"
-        android:textColor="#666666"
-        android:fontFamily="sans-serif"
-        android:layout_margin="7sp"
-
-        />
-
-    <TextView
-        android:id="@+id/textTimeOut"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="7sp"
-        android:fontFamily="sans-serif"
-        android:text="@{attendanceRecord.timeOut}"
-        android:textColor="#666666"
-        android:textSize="16sp" />
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="3dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_arrow_right"
+        app:tint="@color/muted" />
 </LinearLayout>
-</layout>

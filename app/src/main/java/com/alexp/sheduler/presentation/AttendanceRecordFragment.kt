@@ -1,307 +1,109 @@
 package com.alexp.sheduler.presentation
 
-import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
-import androidx.fragment.app.viewModels
 import android.os.Bundle
-import android.util.Log
-import androidx.fragment.app.Fragment
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.alexp.sheduler.R
 import com.alexp.sheduler.databinding.FragmentAttendanceRecordBinding
-import java.text.SimpleDateFormat
-import java.util.Calendar
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
-import kotlin.jvm.Throws
 
-class AttendanceRecordFragment : Fragment() {
-
-    private lateinit var onEditingFinishedListener: OnEditingFinishedListener
-
-    @Inject
-    lateinit var viewModelFactory: ViewModelFactory
-
-    private val component by lazy {
-        (requireActivity().application as AttendanceApplication).component
-    }
-
-    private var _binding: FragmentAttendanceRecordBinding? = null
-    private val binding
-        get() = _binding ?: throw RuntimeException("FragmentRecord is null")
-
-    private var isTimePickerShown = false
-
+class AttendanceRecordFragment : Fragment(R.layout.fragment_attendance_record) {
+    @Inject lateinit var viewModelFactory: ViewModelFactory
     private lateinit var viewModel: AttendanceRecordViewModel
+    private val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru"))
 
-
-    private var attendanceRecordId = AttendanceRecord.UNDEFINDED_ID
-    private var screenMode = MODE_UNKNOW
     override fun onAttach(context: Context) {
-
-        component.inject(this)
         super.onAttach(context)
-
-        if (context is OnEditingFinishedListener) {
-            onEditingFinishedListener = context
-        } else {
-            throw RuntimeException("Activity must implement OnEditingFinishedListener")
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        parseParams()
-    }
-    private fun launchRightMode()
-    {
-        when(screenMode)
-        {
-            MODE_ADD -> launchAddMode()
-            MODE_EDIT -> launchEditMode()
-        }
-    }
-    private fun launchAddMode()
-    {
-
-        viewModel.currentDate.observe(viewLifecycleOwner) { date ->
-            binding.editTextDate.setText(date)
-        }
-        viewModel.currentTimeIn.observe(viewLifecycleOwner) { time ->
-            binding.editTextCheckInTime.setText(time)
-        }
-        viewModel.currentTimeOut.observe(viewLifecycleOwner) { time ->
-            binding.editTextCheckOutTime.setText(time)
-        }
-        binding.editTextDate.setOnClickListener {
-            getDateDialog { selectedDate ->
-                binding.editTextDate.setText(selectedDate)
-            }
-        }
-
-        binding.editTextCheckInTime.setOnClickListener {
-            getTimeDialog { selectedTime ->
-                binding.editTextCheckInTime.setText(selectedTime)
-            }
-        }
-
-        binding.editTextCheckOutTime.setOnClickListener {
-            getTimeDialog { selectedTime ->
-                binding.editTextCheckOutTime.setText(selectedTime)
-            }
-        }
-        binding.btnSave.setOnClickListener {
-
-            viewModel.addAttendanceRecord(binding.editTextDate.text.toString(),
-                binding.editTextCheckInTime.text.toString(),
-                binding.editTextCheckOutTime.text.toString())
-        }
-    }
-
-    private fun launchEditMode()
-    {
-
-        viewModel.attendanceRecord.observe(viewLifecycleOwner) {
-            binding.editTextDate.setText(it.date)
-            binding.editTextCheckInTime.setText(it.timeIn)
-            binding.editTextCheckOutTime.setText(it.timeOut)
-        }
-
-        viewModel.getAttendanceRecord(attendanceRecordId)
-
-
-
-
-        binding.btnSave.setOnClickListener {
-            viewModel.editAttendanceRecord(binding.editTextDate.text.toString(),
-                binding.editTextCheckInTime.text.toString(),
-                binding.editTextCheckOutTime.text.toString())
-        }
+        (requireActivity().application as AttendanceApplication).component.inject(this)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-
+        val binding = FragmentAttendanceRecordBinding.bind(view)
         viewModel = ViewModelProvider(this, viewModelFactory)[AttendanceRecordViewModel::class.java]
-        binding.viewModel = viewModel
-        binding.lifecycleOwner = viewLifecycleOwner
+        val id = requireArguments().getInt(AttendanceRecordActivity.RECORD_ID)
+        val initialDate = requireArguments().getString(AttendanceRecordActivity.INITIAL_DATE)
+        viewModel.initialize(id, initialDate?.let { LocalDate.parse(it) } ?: LocalDate.now())
 
-        setListeners()
-        launchRightMode()
-        observeViewModel()
-    }
+        binding.title.setText(if (id == 0) R.string.new_record else R.string.edit_record)
+        binding.backButton.setOnClickListener { requireActivity().finish() }
+        binding.btnSave.setOnClickListener { viewModel.save() }
 
-    private fun observeViewModel(){
-        viewModel.shouldCloseScreen.observe(viewLifecycleOwner)
-        {
-            onEditingFinishedListener.onEditingFinished()
+        viewModel.record.observe(viewLifecycleOwner) { record ->
+            binding.date.text = record.date.format(dateFormat)
+            binding.timeIn.text = record.timeIn.toString()
+            binding.timeOut.text = record.timeOut.toString()
+            binding.duration.text = requireContext().formatDuration(record.minutes)
+            binding.nextDay.isVisible = record.endsNextDay
+            binding.dateField.setOnClickListener { pickDate(record.date) }
+            binding.timeInField.setOnClickListener { pickTime(record.timeIn, true) }
+            binding.timeOutField.setOnClickListener { pickTime(record.timeOut, false) }
+            binding.btnSave.isEnabled = true
         }
-    }
-    private fun setListeners() {
-        binding.editTextDate.setOnClickListener {
-            if (!isTimePickerShown)
-                getDateDialog() {
-                    binding.editTextDate.setText(it)
-                }
-        }
-
-        binding.editTextCheckInTime.setOnClickListener {
-            if (!isTimePickerShown)
-
-                getTimeDialog {
-                    binding.editTextCheckInTime.setText(it)
-                }
-        }
-        binding.editTextCheckOutTime.setOnClickListener {
-            if (!isTimePickerShown)
-
-                getTimeDialog { binding.editTextCheckOutTime.setText(it) }
-        }
-        binding.btnSave.setOnClickListener {
-            viewModel.addAttendanceRecord(
-                binding.editTextDate.text.toString(),
-                binding.editTextCheckInTime.text.toString(),
-                binding.editTextCheckOutTime.text.toString()
-            )
-        }
-    }
-
-    private fun  parseParams()
-    {
-        val args = requireArguments()
-        if(!args.containsKey(EXTRA_SCREEN_MODE))
-        {
-            throw RuntimeException("Param screen mode absent")
-
-
-        }
-        val mode = args.getString(EXTRA_SCREEN_MODE)
-
-        if(mode!= MODE_EDIT && mode!= MODE_ADD)
-            throw RuntimeException("Unknown screen mode $mode")
-
-        screenMode = mode
-
-        if(screenMode == MODE_EDIT)
-        {
-            if(!args.containsKey(EXTRA_RECORD_ID))
-                throw RuntimeException("Param shop item id absent")
-
-
-            attendanceRecordId = args.getInt(EXTRA_RECORD_ID, AttendanceRecord.UNDEFINDED_ID)
-
+        viewModel.savedDate.observe(viewLifecycleOwner) { date ->
+            val result = Intent().putExtra(AttendanceRecordActivity.SAVED_DATE, date.toString())
+            requireActivity().setResult(Activity.RESULT_OK, result)
+            requireActivity().finish()
         }
 
-    }
-    private fun getDateDialog(onDateSet: (String) -> Unit) {
-        if (isTimePickerShown) return
-
-        val calendar = Calendar.getInstance()
-        val year = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH)
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-        val datePickerDialog = DatePickerDialog(
-            requireContext(),
-            { _, selectedYear, selectedMonth, selectedDay ->
-                val date = String.format("%02d-%02d-%02d", selectedDay, selectedMonth + 1, selectedYear)
-                onDateSet(date)
-            },
-            year,
-            month,
-            day
-        )
-
-        datePickerDialog.setOnShowListener {
-            isTimePickerShown = true
-        }
-
-        datePickerDialog.setOnDismissListener {
-            isTimePickerShown = false
-        }
-        datePickerDialog.show()
-
-    }
-
-    private fun getTimeDialog(onTimeSet: (String) -> Unit) {
-        if (isTimePickerShown) return
-
-        val calendar = Calendar.getInstance()
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
-
-        val timePickerDialog = TimePickerDialog(
-            requireContext(),
-            { _, selectedHour, selectedMinute ->
-                val time = String.format("%02d:%02d", selectedHour, selectedMinute)
-                onTimeSet(time)
-            },
-            hour,
-            minute,
-            true
-        )
-
-        timePickerDialog.setOnShowListener {
-            isTimePickerShown = true
-        }
-
-        timePickerDialog.setOnDismissListener {
-            isTimePickerShown = false
-        }
-        timePickerDialog.show()
-
-
-    }
-    interface OnEditingFinishedListener {
-
-        fun onEditingFinished()
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-
-        _binding = FragmentAttendanceRecordBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-
-    companion object {
-
-
-        private const val EXTRA_SCREEN_MODE = "extra_mode"
-        private const val EXTRA_RECORD_ID = "extra_attendance_record_id"
-
-        private const val MODE_EDIT = "mode_edit"
-        private const val MODE_ADD = "mode_add"
-        private const val MODE_UNKNOW = ""
-
-
-        fun newIntentAdd(): AttendanceRecordFragment {
-            return AttendanceRecordFragment().apply {
-                arguments = Bundle().apply {
-                    putString(EXTRA_SCREEN_MODE, MODE_ADD)
-                }
+        // Reconnect callbacks if Android restored an open picker after rotation.
+        childFragmentManager.fragments.forEach { picker ->
+            when (picker) {
+                is MaterialTimePicker -> observeTime(picker, picker.tag == START)
+                is MaterialDatePicker<*> -> observeDate(picker)
+                else -> Unit
             }
         }
+    }
 
-        fun newIntentEdit(recordId: Int): AttendanceRecordFragment {
+    private fun pickDate(date: LocalDate) {
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(R.string.date)
+            .setSelection(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            .build()
+        observeDate(picker)
+        picker.show(childFragmentManager, "date")
+    }
 
-            return AttendanceRecordFragment().apply {
-                arguments = Bundle().apply {
-                    putString(EXTRA_SCREEN_MODE, MODE_EDIT)
-                    putInt(EXTRA_RECORD_ID, recordId)
-                }
+    private fun <T> observeDate(picker: MaterialDatePicker<T>) {
+        picker.addOnPositiveButtonClickListener { value ->
+            if (value is Long) {
+                viewModel.setDate(Instant.ofEpochMilli(value).atZone(ZoneOffset.UTC).toLocalDate())
             }
         }
+    }
+
+    private fun pickTime(time: LocalTime, start: Boolean) {
+        val picker = MaterialTimePicker.Builder()
+            .setTitleText(if (start) R.string.time_in else R.string.time_out)
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(time.hour)
+            .setMinute(time.minute)
+            .build()
+        observeTime(picker, start)
+        picker.show(childFragmentManager, if (start) START else "end")
+    }
+
+    private fun observeTime(picker: MaterialTimePicker, start: Boolean) {
+        picker.addOnPositiveButtonClickListener {
+            viewModel.setTime(LocalTime.of(picker.hour, picker.minute), start)
+        }
+    }
+
+    private companion object {
+        const val START = "start"
     }
 }

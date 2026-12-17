@@ -1,16 +1,17 @@
 package com.alexp.sheduler.presentation
 
-data class AttendanceRecord
-    (
-    val timeIn: String,
-    val timeOut: String,
-    val date : String,
-    val id: Int = UNDEFINDED_ID,
-    ) {
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
-    companion object {
+data class AttendanceRecord(
+    val timeIn: LocalTime,
+    val timeOut: LocalTime,
+    val date: LocalDate,
+    val id: Int = 0
+) {
+    val endsNextDay: Boolean get() = timeOut < timeIn
 
-        const val UNDEFINDED_ID = 0
-    }
-
+    val minutes: Long
+        get() = ChronoUnit.MINUTES.between(timeIn, timeOut) + if (endsNextDay) 1440 else 0
 }

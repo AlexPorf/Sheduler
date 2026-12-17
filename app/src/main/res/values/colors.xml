@@ -1,7 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="primaryColor">#3F51B5</color>
+    <color name="page">#F5F6FB</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#191C32</color>
+    <color name="muted">#646980</color>
+    <color name="outline">#E5E7F1</color>
+    <color name="accent">#5844D8</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_soft">#EFEDFF</color>
+    <color name="time_chip">#E1F7F1</color>
+    <color name="time_text">#106C58</color>
+    <color name="summary_start">#4936BF</color>
+    <color name="summary_end">#7260EC</color>
+    <color name="summary_hint">#E5E2FF</color>
+    <color name="mint">#87F4D6</color>
     <color name="white">#FFFFFF</color>
-
 </resources>

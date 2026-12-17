@@ -1,55 +1,34 @@
 package com.alexp.sheduler.presentation
 
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.databinding.DataBindingUtil
-import androidx.databinding.ViewDataBinding
 import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
 import com.alexp.sheduler.R
 import com.alexp.sheduler.databinding.ListItemBinding
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-class AttendanceRecordsAdapter :
+class AttendanceRecordsAdapter(private val onClick: (AttendanceRecord) -> Unit) :
     ListAdapter<AttendanceRecord, AttendanceRecordsAdapterViewHolder>(AttendanceRecordDiffCallback()) {
 
+    private val shortMonth = DateTimeFormatter.ofPattern("MMM", Locale("ru"))
+    private val dayName = DateTimeFormatter.ofPattern("EEEE", Locale("ru"))
 
-    var onAttendanceRecordClickListener: ((AttendanceRecord) -> Unit)? = null
-
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): AttendanceRecordsAdapterViewHolder {
-
-
-        val binding = DataBindingUtil.inflate<ViewDataBinding>(
-            LayoutInflater.from(parent.context),
-            R.layout.list_item,
-            parent,
-            false
-        )
-
-
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AttendanceRecordsAdapterViewHolder {
+        val binding = ListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return AttendanceRecordsAdapterViewHolder(binding)
     }
 
     override fun onBindViewHolder(holder: AttendanceRecordsAdapterViewHolder, position: Int) {
-
-        val attendanceRecord = getItem(position)
-        val binding = holder.binding
-        binding.root.setOnClickListener {
-            onAttendanceRecordClickListener?.invoke(attendanceRecord)
+        val record = getItem(position)
+        with(holder.binding) {
+            day.text = record.date.dayOfMonth.toString()
+            month.text = record.date.format(shortMonth).trimEnd('.')
+            weekday.text = record.date.format(dayName).replaceFirstChar { it.uppercase() }
+            val range = if (record.endsNextDay) R.string.time_range_overnight else R.string.time_range
+            interval.text = root.context.getString(range, record.timeIn, record.timeOut)
+            duration.text = root.context.formatDuration(record.minutes)
+            root.setOnClickListener { onClick(record) }
         }
-        if (binding is ListItemBinding) {
-            binding.attendanceRecord = attendanceRecord
-        }
-
-    }
-
-
-    companion object {
-        const val VIEW_TYPE_ENABLED = 0
-        const val VIEW_TYPE_DISABLED = 1
-        const val MAX_POOL_SIZE = 50
     }
 }

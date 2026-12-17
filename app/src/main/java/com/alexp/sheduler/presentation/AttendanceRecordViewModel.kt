@@ -1,131 +1,59 @@
 package com.alexp.sheduler.presentation
 
-import android.icu.util.LocaleData
-import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alexp.sheduler.domain.AddRecordUseCase
-import com.alexp.sheduler.domain.DeleteRecordUseCase
 import com.alexp.sheduler.domain.EditRecordUseCase
 import com.alexp.sheduler.domain.GetRecordUseCase
-import com.alexp.sheduler.domain.GetRecordsByMonthUseCase
-import com.alexp.sheduler.domain.GetRecordsUseCase
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.util.Calendar
-import java.util.Locale
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
-
 class AttendanceRecordViewModel @Inject constructor(
-    val addRecordUseCase: AddRecordUseCase,
-    val editRecordUseCase: EditRecordUseCase,
-    val getRecordUseCase: GetRecordUseCase,
-    val getRecordsUseCase: GetRecordsUseCase,
-    val getRecordsByMonthUseCase: GetRecordsByMonthUseCase
+    private val addRecordUseCase: AddRecordUseCase,
+    private val editRecordUseCase: EditRecordUseCase,
+    private val getRecordUseCase: GetRecordUseCase
 ) : ViewModel() {
+    private val _record = MutableLiveData<AttendanceRecord>()
+    val record: LiveData<AttendanceRecord> = _record
+    private val _savedDate = MutableLiveData<LocalDate>()
+    val savedDate: LiveData<LocalDate> = _savedDate
+    private var initialized = false
+    private var saving = false
 
-//    val attendanceRecordList = getRecordsUseCase.getAttendanceRecordList()
-
-    private val _attendanceRecord = MutableLiveData<AttendanceRecord>()
-
-    val attendanceRecord:LiveData<AttendanceRecord>
-        get() = _attendanceRecord
-
-    private val _attendanceRecordList = MutableLiveData<List<AttendanceRecord>>()
-
-    val attendanceRecordList:LiveData<List<AttendanceRecord>>
-        get() = _attendanceRecordList
-
-    private val _shouldCloseScreen = MutableLiveData<Unit>()
-    val shouldCloseScreen: LiveData<Unit>
-        get() = _shouldCloseScreen
-
-    private var _currentMonth = MutableLiveData<LocalDate>(LocalDate.now())
-
-    val currentMonth:LiveData<LocalDate>
-        get() = _currentMonth
-
-    private val _currentDate = MutableLiveData<String>()
-    val currentDate: LiveData<String> get() = _currentDate
-
-    private val _currentTimeIn = MutableLiveData<String>()
-    val currentTimeIn: LiveData<String> get() = _currentTimeIn
-
-
-    private val _currentTimeOut = MutableLiveData<String>()
-    val currentTimeOut: LiveData<String> get() = _currentTimeOut
-
-    init {
-        setCurrentDateTime()
-    }
-
-
-    fun setCurrentDateTime() {
-        val calendar = Calendar.getInstance()
-
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
-        val date = String.format(Locale.getDefault(),
-            "%02d-%02d-%02d",
-            calendar.get(Calendar.DAY_OF_MONTH),
-            calendar.get(Calendar.MONTH) + 1,
-            calendar.get(Calendar.YEAR)
-        )
-        val timeIn = String.format(Locale.getDefault(),
-            "%02d:%02d",
-            hour,
-           minute
-        )
-
-
-        var newHour = hour + 9
-        val newMinute = minute
-
-        if (newHour >= 24) {
-            newHour = 23
+    fun initialize(recordId: Int, date: LocalDate) {
+        if (initialized) return
+        initialized = true
+        if (recordId == 0) {
+            val start = LocalTime.now().truncatedTo(ChronoUnit.MINUTES)
+            val end = if (start.hour >= 14) LocalTime.of(23, 59) else start.plusHours(9)
+            _record.value = AttendanceRecord(start, end, date)
+        } else {
+            viewModelScope.launch { _record.value = getRecordUseCase.getAttendanceRecord(recordId) }
         }
-
-        val timeOut = String.format(Locale.getDefault(),"%02d:%02d", newHour, if (newHour == 23) 59 else newMinute)
-
-        _currentDate.value = date
-        _currentTimeIn.value = timeIn
-        _currentTimeOut.value = timeOut
-
-
     }
 
-    fun getAttendanceRecord(recordId: Int) {
+    fun setDate(date: LocalDate) {
+        _record.value = _record.value?.copy(date = date) ?: return
+    }
+
+    fun setTime(time: LocalTime, start: Boolean) {
+        val current = _record.value ?: return
+        _record.value = if (start) current.copy(timeIn = time) else current.copy(timeOut = time)
+    }
+
+    fun save() {
+        val current = _record.value ?: return
+        if (saving) return
+        saving = true
         viewModelScope.launch {
-            val record = getRecordUseCase.getAttendanceRecord(recordId)
-            _attendanceRecord.value = record
+            if (current.id == 0) addRecordUseCase.addAttendanceRecord(current)
+            else editRecordUseCase.editAttendanceRecord(current)
+            _savedDate.value = current.date
         }
-    }
-
-    fun editAttendanceRecord(date: String, timeIn: String, timeOut: String) {
-        viewModelScope.launch {
-            _attendanceRecord.value?.let {
-                val record = it.copy(date = date, timeIn = timeIn, timeOut = timeOut)
-                editRecordUseCase.editAttendanceRecord(record)
-                finishWork()
-            }
-        }
-    }
-
-    fun addAttendanceRecord(date: String, timeIn: String, timeOut: String) {
-
-        viewModelScope.launch {
-
-            val record = AttendanceRecord(date = date, timeIn = timeIn, timeOut = timeOut)
-            addRecordUseCase.addAttendanceRecord(record)
-            finishWork()
-        }
-    }
-
-
-    private fun finishWork() {
-        _shouldCloseScreen.value = Unit
     }
 }

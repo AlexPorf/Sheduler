@@ -1,55 +1,33 @@
 package com.alexp.sheduler.data
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.map
-import com.alexp.sheduler.presentation.AttendanceRecord
 import com.alexp.sheduler.domain.SchedulerRepository
+import com.alexp.sheduler.presentation.AttendanceRecord
 import kotlinx.coroutines.flow.Flow
-import javax.inject.Inject
-import androidx.lifecycle.map
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
 
 class SchedulerRepositoryImpl @Inject constructor(
-    private val attendanceRecordsMapper: AttendanceRecordsMapper,
-    private val schedulerRepository: SchedulerDao
+    private val mapper: AttendanceRecordsMapper,
+    private val dao: SchedulerDao
+) : SchedulerRepository {
+    override suspend fun addAttendanceRecord(attendanceRecord: AttendanceRecord) =
+        dao.addAttendanceRecord(mapper.mapEntityToDbModel(attendanceRecord))
 
-):  SchedulerRepository {
-    override suspend fun addAttendanceRecord(attendanceRecord: AttendanceRecord) {
-        schedulerRepository.addAttendanceRecord(
-            attendanceRecordsMapper.mapEntityToDbModel(
-                attendanceRecord
-            )
-        )
-    }
+    override suspend fun mergeRecords(records: List<AttendanceRecord>): Int =
+        dao.merge(records.map(mapper::mapEntityToDbModel))
 
-    override suspend fun deleteAttendanceRecord(attendanceRecord: AttendanceRecord) {
-        schedulerRepository.deleteAttendanceRecord(attendanceRecord.id)
-    }
+    override suspend fun deleteAttendanceRecord(attendanceRecord: AttendanceRecord) =
+        dao.deleteAttendanceRecord(attendanceRecord.id)
 
-    override  fun getAttendanceRecordList(): Flow<List<AttendanceRecord>> =
-        schedulerRepository.getAttendanceRecordList().map {
-            attendanceRecordsMapper.mapListDbModelToListEnity(it)
-        }
+    override fun getAttendanceRecordList(): Flow<List<AttendanceRecord>> =
+        dao.getAttendanceRecordList().map { mapper.mapRecords(it) }
 
-    override suspend fun editAttendanceRecord(attendanceRecord: AttendanceRecord) {
-        schedulerRepository.addAttendanceRecord(
-            attendanceRecordsMapper.mapEntityToDbModel(
-                attendanceRecord
-            )
-        )
-    }
+    override suspend fun editAttendanceRecord(attendanceRecord: AttendanceRecord) =
+        dao.addAttendanceRecord(mapper.mapEntityToDbModel(attendanceRecord))
 
-    override suspend fun getAttendanceRecord(attendanceRecordId: Int): AttendanceRecord {
-        return attendanceRecordsMapper.mapDbModelToEntity(
-            schedulerRepository.getAttendanceRecord(attendanceRecordId)
-        )
+    override suspend fun getAttendanceRecord(attendanceRecordId: Int): AttendanceRecord =
+        mapper.mapDbModelToEntity(dao.getAttendanceRecord(attendanceRecordId))
 
-    }
-
-    override  fun getAttendanceRecordListByMonth(month: String, year: String): Flow<List<AttendanceRecord>> =
-        schedulerRepository.getAttendanceRecordListByMonth(month,year).map {
-            attendanceRecordsMapper.mapListDbModelToListEnity(it)
-        }
-
-
+    override fun getAttendanceRecordListByMonth(month: String, year: String): Flow<List<AttendanceRecord>> =
+        dao.getAttendanceRecordListByMonth(month, year).map { mapper.mapRecords(it) }
 }
